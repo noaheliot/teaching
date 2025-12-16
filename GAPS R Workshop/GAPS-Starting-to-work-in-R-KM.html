@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="" xml:lang="">
+  <head>
+    <title>Part 2: Starting to Work in R</title>
+    <meta charset="utf-8" />
+    <meta name="author" content="Katie McCoy and Noah Vanderhoeven" />
+    <script src="libs/header-attrs/header-attrs.js"></script>
+    <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
+  </head>
+  <body>
+    <textarea id="source">
+class: center, middle, inverse, title-slide
+
+.title[
+# Part 2: Starting to Work in R
+]
+.author[
+### Katie McCoy and Noah Vanderhoeven
+]
+.institute[
+### University of Western Ontario
+]
+.date[
+### GAPS R Workshop
+]
+
+---
+
+
+
+
+## Introduction
+####The goals for this session are for participants to be able to...
+- ####Develop an understanding of how to explore and describe a dataset.
+
+- ####Be able to understand the mathematical and logical language of R and make use of these operators in R Studio.
+
+- ####Develop an understanding of tidy data practices that will allow them to manage data and prepare their dataset for future work.  
+
+---
+
+## Loading our packages  
+- It seems to be best practice to load your packages at the start of your script, to help keep your script organized. 
+
+- Sometimes you will find that you need a package later on  and you did not load it when you first started your script. Not a problem! You can load a package at any point. 
+
+- Once we have installed a package, it will be loaded under the packages window forever (or until we uninstall it or something else major 
+happens to our RStudio). 
+
+- You will notice that we have included the `install.packages()` specifying "rio" but with a hashtag in front of it. This "comments out" the code. 
+
+- In other words, this is a way to write code that won't run when we execute our code.  It is also a way to comment on our code - which is an important step for writing good code.
+
+
+```r
+# install.packages("rio")
+library(rio)
+# We LOAD the rio() package which we use to import our data into R
+```
+
+---
+
+## Setting our working directory 
+
+- Your working directory is what R can access (e.g. what datasets it can load for you to work on). It follows the path of folders your computer stores things in.
+
+- If you load a script with R studio closed beforehand your working directory will be the same as the file path where you retrieved the script from.
+
+- If you want set a different working directory, to access other files without having to shut down R studio and lose all of your saved objects in your global environment, there are multiple ways to set our working directory. 
+
+- The point and click method involves clicking "Session" in the toolbar at the top of your screen and then clicking "Set working directory" and there are multiple options in that menu for setting it. Eg. set it "to source file location" meaning to the same location where this R Script is saved. "Choose Directory..." where you can navigate to this folder (similar to when you do "Save As" in Word etc.)
+---
+class: middle
+- Or you can also use the functions in the code chunk below
+
+```r
+rm(list = ls()) # removes everything from memory 
+
+getwd() # will return your current working directory
+
+setwd("C:/Users/noahv/OneDrive - The University of Western Ontario/Documents/PBRG and Workshops/R Workshops")
+# will set you working directory to be 
+# whatever you tell it to within the quotation marks
+```
+---
+class: middle
+#### Please take a moment to run `getwd()` in your script to check that everything is in order. 
+
+- You want to make sure the R script you are working in and the sample dataset we have shared with you are stored in the same place. If they are not you won't be able to load the data and work with it. If you need to change your working directory try one of the methods below.
+
+- The point and click method involves clicking "Session" in the toolbar at the top of your screen and then clicking "Set working directory" and there are multiple options in that menu for setting it. Eg. set it "to source file location" meaning to the same location where this R Script is saved. "Choose Directory..." where you can navigate to this folder (similar to when you do "Save As" in Word etc.)
+
+
+```r
+rm(list = ls()) # removes everything from memory 
+
+getwd() # will return your current working directory
+
+setwd("C:/Users/noahv/OneDrive - The University of Western Ontario/Documents/PBRG and Workshops/R Workshops")
+# will set you working directory to be 
+#  whatever you tell it to within the quotation marks
+```
+
+- Do not be hesitant to ask for assistance if something is amiss!
+
+---
+
+## Loading our data 
+- We will now use the `import()` function from the **rio** package or `read.csv()` from base R package **utils** to import our data. This is the same data that we used earlier. 
+
+```r
+ces &lt;- import(file = "ces_for_intro_to_r.csv")
+# or
+ces &lt;- read.csv(file = "ces_for_intro_to_r.csv")
+```
+
+- Either way we load the data, if we don't "assign" (using the assign arrow &lt;- ) what we are doing to a name (object),
+R will not "store" or "save" our data for use. You should see "ces" listed under your global environment in the top right corner of your screen.
+
+---
+class: middle
+
+```r
+# Remember that we can use the `View()` function to look at 
+# our data. Here I have # out the function so that it doesn't 
+# run. If you want it to run, remove the # in front of View
+
+
+#View(ces)
+```
+
+---
+
+### Starting to explore and describe our data
+
+#### Types of variables
+
+- There are four main types of variables you will deal with in R (we will talk about the fourth when we talk about logical/boolean values).
+  - First is a numeric variable which deals with all real numbers (both those with and without decimals).
+  
+  - Second, there are integers. Integers are real numbers that do not have decimal points. The suffix L is used to specify integer data. 
+  
+  - Character values are used to represent character or string values. Characters are generally considered single letters whereas a string is a set of letters. 
+&lt;br&gt;
+
+####What type of variable would you say the education variable is? 
+
+---
+
+### Starting to explore and describe our data
+
+#### `class()` function 
+- We can use the `class()` function to check class of objects in our global environment. This function, and many of the other functions we will talk about in this part of the workshop, are included in base R meaning we don't need to install a package in order to use these functions. 
+  - (Eg. the basic "Calculator" app on your phone allows you to add/subtract/multiply and perform other "functions"). 
+
+
+```r
+class(ces)
+```
+
+```
+## [1] "data.frame"
+```
+
+```r
+class(ces$dob)
+```
+
+```
+## [1] "integer"
+```
+
+```r
+class(ces$educ)
+```
+
+```
+## [1] "character"
+```
+
+---
+class: middle
+####`length()` function for vectors and the $, the selection operator
+
+- Here we would like to learn about the length of the dob variable. 
+
+- We can select the dob variable using the $ operator. 
+
+- This is a common task: selecting a particular variable from a dataframe or matrix using the $ operator. 
+
+```r
+length(ces$dob)
+```
+
+```
+## [1] 749
+```
+---
+#### `head()` function
+
+We can use the `head()` function to look at the first 6 rows of the ces dataset, or the first 6 values of the DOB variable. 
+
+```r
+head(ces)
+```
+
+```
+##     X  dob gender province      educ    relig                           mostimp natret leftright feel_trudeau         vote
+## 1  63 1998 Female       ON  Some uni    Other climate change/ carbon emmissions Better         4           85      Liberal
+## 2  93 1978   Male       QC  Some uni     None                          Economie  Worse         7           12        Green
+## 3 103 1972   Male       ON Bachelors Catholic                           ECONOMY   Same         7            0 Conservative
+## 4 117 1954   Male       SK  Some uni Catholic            tax breaks for seniors   Same         3           79      Liberal
+## 5 143 1972   Male       NS  Postgrad     None                             Taxes  Worse         7           21 Conservative
+## 6 189 1954   Male       ON  Some uni Catholic        The economy and immgration  Worse         8           41 Conservative
+##          changefptp     keepcarbontax
+## 1 Strongly disagree    Strongly agree
+## 2           Neutral    Somewhat agree
+## 3           Neutral Strongly disagree
+## 4    Somewhat agree    Somewhat agree
+## 5    Somewhat agree Strongly disagree
+## 6    Strongly agree Somewhat disagree
+```
+
+```r
+head(ces$dob)
+```
+
+```
+## [1] 1998 1978 1972 1954 1972 1954
+```
+
+---
+class: middle 
+#### `dim()` function for matrices and dataframes 
+
+We can use `dim()` to check the dimensions of a dataframe or matrix. 
+
+
+```r
+dim(ces)
+```
+
+```
+## [1] 749  13
+```
+
+```r
+# The dimensions of this dataframe are: 
+# (remember, always rows x columns)
+# 749 rows (observations) and 13 columns (variables).
+```
+
+---
+class: middle
+####`unique()` function 
+
+The unique function allows us to look at the unique values in a variable. 
+
+```r
+unique(ces$dob)
+```
+
+```
+##  [1] 1998 1978 1972 1954 1964 1949 1957 1956 1974 1967 1980 1953 1963 1968 1965 1986 1962 1944 2000 1983 1975 1942 1990 1945 1948 1970
+## [27] 1981 1971 1961 1977 1973 1960 1982 1997 1940 1984 1969 1993 1991 1995 1988 1994 1999 1952 1955 1958 1959 1950 1989 1966 1939 1943
+## [53] 1946 1976 1979 1926 1996 1992 1947 1987 1920 1951 1985 2001 1941 1933 1938 1928 1936 1937 1931
+```
+---
+## Using Indexing to select 
+Now, let's try selecting a specific variable from our dataframe so that we can look at it. 
+
+```r
+# selecting the 5th variable from our dataset, education level 
+ces[5]
+ces[[5]]
+```
+
+
+```
+## [1] "Some uni"  "Some uni"  "Bachelors" "Some uni"  "Postgrad"  "Some uni"
+```
+---
+
+class: middle
+
+- Since the ces object is a multi-dimensional object (dataframe with rows x columns), we can index (select) rows by columns to pull out a specific cell from our dataframe. 
+
+```r
+# for example, we will select the 5th value in the second column
+ces[5,2] 
+```
+
+```
+## [1] 1972
+```
+
+- We could also look at this person's gender.
+
+```r
+# Remember we are looking at the 5th observation. 
+# So let's select the 5th observation in the third column. 
+ces[5,3]
+```
+
+```
+## [1] "Male"
+```
+
+---
+
+## Logical or boolean values 
+- Boolean values in R tell us whether a given expression is TRUE or FALSE. 
+
+- Here we are asking if there are any NAs and what this returns is a boolean value for each obs. 
+
+- FALSE meaning the value does not equal NA and TRUE if the value equals NA.
+
+
+```r
+is.na(ces$gender) 
+```
+- I wrapped this in head() to see only the first five NA obs.
+
+```r
+head(is.na(ces$gender))
+```
+
+```
+## [1] FALSE FALSE FALSE FALSE FALSE FALSE
+```
+
+---
+## Starting to work with our data 
+
+#### The `factor()` function 
+
+- When we have categorical variables, we store them as a variable class called 'factor' in R. 
+
+- A factor cannot have decimal points. It can be either a character (string, think letters)
+or integer (numeric, as long as there are no decimal points). 
+
+- What differentiates a factor from an integer variable, for instance, is that a factor has "levels" or order. 
+
+- We don't know the distance between these levels, however. Whereas the numbers 1 and 2 have a quantifiable difference between them (1 point), a factor does not (eg. male, female). 
+
+- We COULD store the factor as numbers. Eg. we could code male as 1 and  female as 2, but that does not mean that there is 1 point difference between them, we are simply using the numbers to store the categories. 
+
+---
+class: middle
+By wrapping ces$gender in the `factor()` function, we are asking R to store the gender
+variable from the ces dataframe as a factor. 
+We can see there are two unique categories or "levels" (male and female). 
+
+
+```r
+factor(ces$gender) 
+```
+We could also wrap this in head() to see only the first 5 obs and the levels of the factor.
+
+```r
+head(factor(ces$gender)) 
+```
+
+```
+## [1] Female Male   Male   Male   Male   Male  
+## Levels: Female Male
+```
+
+```r
+head(factor(ces$vote))
+```
+
+```
+## [1] Liberal      Green        Conservative Liberal      Conservative Conservative
+## Levels: Bloc Quebecois Conservative Green Liberal NDP Other PPC
+```
+
+---
+
+## Assignment operator &lt;- 
+
+(Alt + - on Windows, Option + - for Mac)
+
+We can use the assignment operator to assign values to an object. 
+First, let's start by assigning some numbers to an object. 
+
+```r
+one &lt;- 1 
+# we assigned the number 1 to an object called "one". 
+# Look in your global environment to see it saved. 
+
+numbers &lt;- c(1,2,3,4,5) # here we create a vector of numbers 1-5.
+
+numbers &lt;- c(1:5) 
+# we could do the same thing above using a simpler method 
+# where the colon tells R "through", in this case, 1 through 5.
+```
+---
+## Assignment operator &lt;-
+
+We can also use the assignment operator to assign a variable from a df (a vector) to a new object name. 
+
+```r
+party &lt;- factor(ces$vote)
+#Let's check the class...it is a factor as we expected! 
+class(party) 
+```
+
+```
+## [1] "factor"
+```
+
+---
+
+## Arithmetic operators 
+
+```r
+min(ces$feel_trudeau)
+```
+
+```
+## [1] 0
+```
+
+```r
+max(ces$feel_trudeau)
+```
+
+```
+## [1] 100
+```
+
+```r
+median(ces$feel_trudeau) # middle value 
+```
+
+```
+## [1] 56
+```
+
+```r
+mean(ces$feel_trudeau)
+```
+
+```
+## [1] 47.89453
+```
+
+```r
+# another way to calculate the mean 
+sum(ces$feel_trudeau)/nrow(ces) 
+```
+
+```
+## [1] 47.89453
+```
+
+---
+## Arithmetic operators
+
+```r
+3+2 #addition
+```
+
+```
+## [1] 5
+```
+
+```r
+3*2 # multiplication
+```
+
+```
+## [1] 6
+```
+
+```r
+3/2 # division 
+```
+
+```
+## [1] 1.5
+```
+
+```r
+(10+10)*2 # addition and multiplication
+```
+
+```
+## [1] 40
+```
+
+---
+class: inverse, middle
+## Summary: Arithmetic operators 
+* ###Addition +
+* ###Subtraction +
+* ###Multiplication *
+* ###Division /
+* ###Exponent ^
+
+
+---
+
+## Relational operators 
+
+```r
+class(ces$leftright)
+```
+
+```
+## [1] "integer"
+```
+
+```r
+obs_two &lt;- ces[2,10] 
+# use the assign operator to save this single cell value as a new object. 
+
+obs_three &lt;- ces[3,10]
+
+obs_two &gt; obs_three 
+```
+
+```
+## [1] TRUE
+```
+
+```r
+# returns a boolean (true/false) 
+# telling us whether observation 2 is greater than observation 3
+# on specifically the age variable (dob). 
+
+obs_five &lt;- ces[5,15]
+obs_five &gt;= obs_three # greater than or equal to? 
+```
+
+```
+## logical(0)
+```
+
+---
+class: inverse, middle
+## Summary: Relational operators 
+
+* ###Less than &lt;
+* ###Greater than &gt;
+* ###Less than or equal to &lt;= 
+* ###Greater than or equal to &gt;=
+* ###Equal to ==
+* ###Not equal to !=
+
+---
+
+## Missingness 
+
+
+```r
+ces$gendre 
+```
+
+```
+## NULL
+```
+
+```r
+# here it returns NULL because this doesnt exist. 
+# We've misspelled gender and so nothing returns. 
+```
+
+
+```r
+ces[750,2]# NA = Not available 
+```
+
+```
+## [1] NA
+```
+
+
+```r
+0/0 
+```
+
+```
+## [1] NaN
+```
+
+```r
+# zero divided by zero: not a number/ impossible value 
+```
+
+---
+class: inverse, left, middle
+## Summary: Types of missingness 
+
+
+* ###NA    Not available
+* ###NULL   None
+* ###NaN    Not a number/impossible value.
+
+---
+## A brief introduction to the tidyverse
+
+* ####Filter
+* ####Arrange
+* ####Select
+
+
+
+```r
+# install.packages("tidyverse")
+library(tidyverse)
+```
+- The tidyverse contains a family of packages (ggplot2, dplyr, etc) that you may not need for methods 1 but are quite common in many peoples' workflow.
+
+- All of the tidyverse functions make use of the pipe operator, %&gt;% which carries over what comes before it to what comes after it. Here that will be a dataset to a tidyverse function, but they can also be stacked on each other. (Keyboard shortcuts: for Windows is Ctrl + Shift + M, for Mac: Cmd + Shift + M)
+
+---
+
+## Filter
+
+- Filter includes all rows that fit into the rule applied to a specific column or columns.  
+
+```r
+ces1 &lt;- ces %&gt;%
+  filter(leftright &gt; 5)
+summary(ces1$leftright)
+```
+
+```
+##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+##   6.000   7.000   7.000   7.492   8.000  10.000
+```
+
+```r
+# Checking the number of rows or columns in the data versus the filtered data, filtering will usually reduce the number of rows 
+nrow(ces) - nrow(ces1)
+```
+
+```
+## [1] 418
+```
+---
+
+## Binding
+* We can also bind dataframes by columns if the rows are alike using `cbind()` or by the rows using `rbind()` if the columns are matching perfectly.
+
+```r
+ces2 &lt;- ces %&gt;%
+  filter(leftright &lt;= 5)
+# binding the two filtered dataframes by row
+ces3 &lt;- rbind(ces1, ces2)
+# Checking the number of rows or columns in the original data versus the merged filtered dataframes  
+nrow(ces) - nrow(ces3)
+```
+
+```
+## [1] 0
+```
+* We will see an example of using `cbind()` when we discuss `select()`
+---
+
+## Arrange
+
+- By default, arrange will sort the vector on ascending order.
+
+```r
+ces1 &lt;- ces1 %&gt;%
+arrange(leftright)
+head(ces1$leftright)
+```
+
+```
+## [1] 6 6 6 6 6 6
+```
+- Descending order
+
+```r
+ces1 &lt;- ces1 %&gt;%
+  arrange(desc(leftright))
+head(ces1$leftright)
+```
+
+```
+## [1] 10 10 10 10 10 10
+```
+---
+
+## Select
+
+- Using `select()`, you will reduce your original number of columns into a shorter total by picking out certain variables.
+
+```r
+ces4 &lt;- ces %&gt;%
+  dplyr::select(gender, dob, province, leftright)
+ncol(ces) - ncol(ces2)
+```
+
+```
+## [1] 0
+```
+- We can use `cbind()` to add a variable from our original dataset to this more selective dataset.
+
+```r
+# selecting the vote variable from our original dataset
+ces5 &lt;- ces %&gt;% 
+  dplyr::select(vote)
+# using cbind to add this variable to our more selective dataset
+ces6 &lt;- cbind(ces4, ces5)
+ncol(ces6) - ncol(ces4)
+```
+
+```
+## [1] 1
+```
+
+---
+## Tidy data practices
+
+- Ignoring the commands, the tidyverse comes down to the concept of Tidy Data.
+
+- The goal is your data are arranged so each row contains an observation, and each column contains a variable about that observation. 
+
+```r
+head(ces6)
+```
+
+```
+##   gender  dob province leftright         vote
+## 1 Female 1998       ON         4      Liberal
+## 2   Male 1978       QC         7        Green
+## 3   Male 1972       ON         7 Conservative
+## 4   Male 1954       SK         3      Liberal
+## 5   Male 1972       NS         7 Conservative
+## 6   Male 1954       ON         8 Conservative
+```
+
+- Data organized this way are considered to be wide data, which is useful because the pivot_() family of functions can be used to transform the data from long to wide data and vice versa. This will be quite useful as you add more skills to your R toolkit and learn to make graphs and perform statistical analysis. 
+
+---
+class: inverse, center, middle
+## Thank you for listening!
+
+## Questions or comments?
+    </textarea>
+<style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
+<script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+<script>var slideshow = remark.create({
+"highlightStyle": "github",
+"highlightLines": true,
+"countIncrementalSlides": false,
+"slideNumberFormat": "Slide %current% of %total%"
+});
+if (window.HTMLWidgets) slideshow.on('afterShowSlide', function (slide) {
+  window.dispatchEvent(new Event('resize'));
+});
+(function(d) {
+  var s = d.createElement("style"), r = d.querySelector(".remark-slide-scaler");
+  if (!r) return;
+  s.type = "text/css"; s.innerHTML = "@page {size: " + r.style.width + " " + r.style.height +"; }";
+  d.head.appendChild(s);
+})(document);
+
+(function(d) {
+  var el = d.getElementsByClassName("remark-slides-area");
+  if (!el) return;
+  var slide, slides = slideshow.getSlides(), els = el[0].children;
+  for (var i = 1; i < slides.length; i++) {
+    slide = slides[i];
+    if (slide.properties.continued === "true" || slide.properties.count === "false") {
+      els[i - 1].className += ' has-continuation';
+    }
+  }
+  var s = d.createElement("style");
+  s.type = "text/css"; s.innerHTML = "@media print { .has-continuation { display: none; } }";
+  d.head.appendChild(s);
+})(document);
+// delete the temporary CSS (for displaying all slides initially) when the user
+// starts to view slides
+(function() {
+  var deleted = false;
+  slideshow.on('beforeShowSlide', function(slide) {
+    if (deleted) return;
+    var sheets = document.styleSheets, node;
+    for (var i = 0; i < sheets.length; i++) {
+      node = sheets[i].ownerNode;
+      if (node.dataset["target"] !== "print-only") continue;
+      node.parentNode.removeChild(node);
+    }
+    deleted = true;
+  });
+})();
+// add `data-at-shortcutkeys` attribute to <body> to resolve conflicts with JAWS
+// screen reader (see PR #262)
+(function(d) {
+  let res = {};
+  d.querySelectorAll('.remark-help-content table tr').forEach(tr => {
+    const t = tr.querySelector('td:nth-child(2)').innerText;
+    tr.querySelectorAll('td:first-child .key').forEach(key => {
+      const k = key.innerText;
+      if (/^[a-z]$/.test(k)) res[k] = t;  // must be a single letter (key)
+    });
+  });
+  d.body.setAttribute('data-at-shortcutkeys', JSON.stringify(res));
+})(document);
+(function() {
+  "use strict"
+  // Replace <script> tags in slides area to make them executable
+  var scripts = document.querySelectorAll(
+    '.remark-slides-area .remark-slide-container script'
+  );
+  if (!scripts.length) return;
+  for (var i = 0; i < scripts.length; i++) {
+    var s = document.createElement('script');
+    var code = document.createTextNode(scripts[i].textContent);
+    s.appendChild(code);
+    var scriptAttrs = scripts[i].attributes;
+    for (var j = 0; j < scriptAttrs.length; j++) {
+      s.setAttribute(scriptAttrs[j].name, scriptAttrs[j].value);
+    }
+    scripts[i].parentElement.replaceChild(s, scripts[i]);
+  }
+})();
+(function() {
+  var links = document.getElementsByTagName('a');
+  for (var i = 0; i < links.length; i++) {
+    if (/^(https?:)?\/\//.test(links[i].getAttribute('href'))) {
+      links[i].target = '_blank';
+    }
+  }
+})();
+// adds .remark-code-has-line-highlighted class to <pre> parent elements
+// of code chunks containing highlighted lines with class .remark-code-line-highlighted
+(function(d) {
+  const hlines = d.querySelectorAll('.remark-code-line-highlighted');
+  const preParents = [];
+  const findPreParent = function(line, p = 0) {
+    if (p > 1) return null; // traverse up no further than grandparent
+    const el = line.parentElement;
+    return el.tagName === "PRE" ? el : findPreParent(el, ++p);
+  };
+
+  for (let line of hlines) {
+    let pre = findPreParent(line);
+    if (pre && !preParents.includes(pre)) preParents.push(pre);
+  }
+  preParents.forEach(p => p.classList.add("remark-code-has-line-highlighted"));
+})(document);</script>
+
+<script>
+slideshow._releaseMath = function(el) {
+  var i, text, code, codes = el.getElementsByTagName('code');
+  for (i = 0; i < codes.length;) {
+    code = codes[i];
+    if (code.parentNode.tagName !== 'PRE' && code.childElementCount === 0) {
+      text = code.textContent;
+      if (/^\\\((.|\s)+\\\)$/.test(text) || /^\\\[(.|\s)+\\\]$/.test(text) ||
+          /^\$\$(.|\s)+\$\$$/.test(text) ||
+          /^\\begin\{([^}]+)\}(.|\s)+\\end\{[^}]+\}$/.test(text)) {
+        code.outerHTML = code.innerHTML;  // remove <code></code>
+        continue;
+      }
+    }
+    i++;
+  }
+};
+slideshow._releaseMath(document);
+</script>
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+(function () {
+  var script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.src  = 'https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-MML-AM_CHTML';
+  if (location.protocol !== 'file:' && /^https?:/.test(script.src))
+    script.src  = script.src.replace(/^https?:/, '');
+  document.getElementsByTagName('head')[0].appendChild(script);
+})();
+</script>
+  </body>
+</html>

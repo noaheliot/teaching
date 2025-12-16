@@ -1,0 +1,664 @@
+---
+title: "GAPS Workshop: Loops and Functions in R"
+author: "John Santos, Western University"
+date: "2023-02-17"
+output: 
+  pdf_document:
+    toc: true
+    number_sections: true
+    highlight: tango
+  html_document:
+    highlight: tango
+    center: TRUE
+    df_print: paged
+    toc: TRUE
+    toc_depth: 3
+    toc_float: 
+      collapsed: TRUE
+---
+
+```{css, echo=FALSE}
+h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5 {color: #4F2683; }
+```
+
+```{r global-options, include=FALSE}
+knitr::opts_chunk$set(fig.width=6, fig.height=4, fig.align="center",
+                      echo=TRUE, warning=FALSE, message=FALSE)
+```
+
+
+# Link to R script
+
+https://www.dropbox.com/sh/nqr2in7cn2pbl8h/AADTxQM2zhwDqAJq4lsZzESBa?dl=0
+
+https://bit.ly/3YwBYid
+
+
+# Intro
+
+
+This workshop provides a basic introduction to programming loops and functions in `R`. We programming because---after a little initial investment of time---it makes life easier by automating repetitive actions. It also reduces the chance of errors from copying the same command over and over again and changing the same variable overa all of those actions.
+
+**Loops** are *iterated* (or *mapped*, or *applied*) operations that allow us to do the same thing many, many times. This is useful for repetitive tasks, like re-coding several variables, generating multiple graphs, running multiple models, etc.
+
+**Functions** are a generic command (or series of commands) that can be applied to different situations. They are the same thing as the functions that come built into `R` (like `summary()`) or with packages (like `ggplot()`).
+
+We'll start with some basic loops, then we'll switch to functions, then we'll combine them!
+
+Note, many of the examples will use `base` commands because programming within the `{tidyverse}` framework sometimes requires use of *non-standard evaluation* and special operators like `!!sym()` and `:=`. We'll go into this a bit at the end, but it's safest to try to programming in `{base}` first because there are fewer things that can go wrong.
+
+
+# Basics
+
+
+To work with loops and functions, we need to remember a few things:
+
+1. Loops and functions *usually* work off of lists.
+2. We work with items in lists the same way we work with columns in data frames--through subsetting.
+3. We can only use the `$` operator if the items in a list are named. (Note: columns in a data frame are named, by definition.)
+4. While we can name the items in a list, we usually just work with list items using numerical indexing and the numerical selection operator of double brackets `[[]]`. (Note: this also works for data frames, but we rarely use it because it's usually easier to work with column names).
+5. Anything that can be programmed as a `for(){}` loop can be programmed as a function of the families `apply(){}` (`{base}` `R`) or `map(){}` (`{tidyverse}`). 
+6. Loops of various types can be nested within each other.
+7. The basic structure of a loop is similar:
+
+  i. Designate the output object;
+  ii. Declare the iteration variable and how many iterations you want;
+  iii. Write an individual instance of the command(s) you want to run;
+  iv. Profit!!!!
+
+8. The output of loops and functions can be collapsed using the handy command, `do.call()`. While it can do many things, we'll use it to take all elements of a list and collapse them into the columns or rows of a data frame, depending on whether you use `do.call("rbind", x)` or `do.call("cbind", x)`.
+
+
+# Loops
+
+
+## ...for generating data
+
+Before starting, let's generate some fake data. Let's generate 9 random variables that are uniformly distributed between (1,6) with n=500. 
+
+```{r}
+library(tidyverse)
+dat <- data.frame(
+  x1 = round(runif(n = 500, min = 1, max = 6)),
+  x2 = round(runif(n = 500, min = 1, max = 6)),
+  x3 = round(runif(n = 500, min = 1, max = 6)),
+  x4 = round(runif(n = 500, min = 1, max = 6)),
+  x5 = round(runif(n = 500, min = 1, max = 6)),
+  x6 = round(runif(n = 500, min = 1, max = 6)),
+  x7 = round(runif(n = 500, min = 1, max = 6)),
+  x8 = round(runif(n = 500, min = 1, max = 6)),
+  x9 = round(runif(n = 500, min = 1, max = 6))
+)
+```
+
+
+Note, that most of the 9 commands above are the same. The only thing that changes is the number following "x". This means we can loop it.
+
+Before we can loop an action (or set of actions), we need to create a blank object to which we'll dump the outputs of our loop.
+
+```{r}
+dat2 <- NULL
+for(i in 1:9) {
+  dat2[[i]] <- round(runif(n = 500, min = 1, max = 6))
+}
+```
+
+Now, because the output of a loop is (almost) always a list, we need to collapse the list into a data frame.
+
+We *could* do this manually using the `cbind()` command, like this...
+
+```{r}
+thisislame <- cbind(dat2[[1]], 
+                    dat2[[2]],
+                    dat2[[3]], 
+                    dat2[[4]],
+                    dat2[[5]], 
+                    dat2[[6]],
+                    dat2[[7]], 
+                    dat2[[8]],
+                    dat2[[9]])
+```
+
+But the `do.call()` command is more efficient.
+
+```{r}
+dat2 <- do.call("cbind", dat2)
+```
+
+As we can see, they produce the same results.
+
+```{r}
+head(thisislame)
+head(dat2)
+```
+
+Note the class of our output object. It's a matrix. 
+
+```{r}
+class(dat2)
+```
+
+We can work with this using matrix notation (i.e. `[i,j]`). However, that's a bit more complicated than using numerical subsetting using `[[i]]`, which we can do with data frames. 
+
+So, let's coerce the matrix into a data frame. 
+
+```{r}
+dat2 <- as.data.frame(dat2)
+class(dat2)
+```
+
+
+
+## ...for transforming data
+
+
+Let's imagine we have to re-code our data into Likert items. It would get tedious (and error-prone) doing the following over and over again:
+
+```
+dat$x1[dat$x1==1] <- "Strongly disagree"
+dat$x1[dat$x1==2] <- "Somewhat disagree"
+dat$x1[dat$x1==3] <- "Neutral"
+dat$x1[dat$x1==4] <- "Somewhat agree"
+dat$x1[dat$x1==5] <- "Strongly agree"
+dat$x1[dat$x1==6] <- NA
+dat$x1 <- factor(dat$x1, levels = c("Strongly disagree",
+                                    "Somewhat disagree",
+                                    "Neutral",
+                                    "Somewhat agree",
+                                    "Strongly agree"))
+```
+
+So, let's write this code out once and loop it over all of our variables.
+
+```{r}
+dat2a <- dat2
+for(i in 1:ncol(dat2a)) {
+  dat2a[[i]][dat2a[[i]]==1] <- "Strongly disagree"
+  dat2a[[i]][dat2a[[i]]==2] <- "Somewhat disagree"
+  dat2a[[i]][dat2a[[i]]==3] <- "Neutral"
+  dat2a[[i]][dat2a[[i]]==4] <- "Somewhat agree"
+  dat2a[[i]][dat2a[[i]]==5] <- "Strongly agree"
+  dat2a[[i]][dat2a[[i]]==6] <- NA
+  dat2a[[i]] <- factor(dat2a[[i]], levels = c("Strongly disagree",
+                                              "Somewhat disagree",
+                                              "Neutral",
+                                              "Somewhat agree",
+                                              "Strongly agree"))
+}
+```
+
+
+
+## ...for creating summary statistics
+
+Suppose we want to graph the univariate frquency distribution of each variable. We can loop this.
+
+First, let's create a list of our frequency distributions, but converted to percentages.
+
+One iteration would be:
+
+```{r}
+testout <- table(dat2a$V1) %>% prop.table()
+testout
+```
+
+Again, the output here is not a data frame, so we should coerce it into a data frame, which is easier to use as an input for other functions.
+
+```{r}
+class(testout)
+testout <- as.data.frame(testout)
+class(testout)
+```
+
+
+We can generalize this by replacing `$V1` with `[[i]]`. We'll add a command for `as.data.frame()` while we're at it.
+
+
+```{r}
+library(tidyverse)
+myfreqs <- NULL
+for(i in 1:ncol(dat2a)) {
+  myfreqs[[i]] <- table(dat2a[[i]]) %>% prop.table() %>% as.data.frame()
+}
+myfreqs
+```
+
+Now, let's create a bunch of `ggplot` objects.
+
+Again, we'll start by figuring out what one iteration looks like.
+
+```{r}
+library(ggplot2)
+ggplot(myfreqs[[1]]) +
+  aes(x = Var1, y = Freq) +
+  geom_bar(stat = "identity")
+```
+
+Next, we can replace `$V1` with a generalized `[[i]]` and nest it inside a loop.
+
+```{r}
+myplots <- NULL
+for(i in 1:ncol(dat2a)) {
+  myplots[[i]] <- ggplot(myfreqs[[i]]) +
+    aes(x = Var1, y = Freq) +
+    geom_bar(stat = "identity") +
+    scale_y_continuous(limits = c(0,.3), labels = scales::percent) +
+    labs(title = paste("Frequency distribution of", colnames(dat2a)[[i]]),
+         caption = "Source: The Super Special Awesome Dataset",
+         y = "Percent responding",
+         x = paste(colnames(dat2a)[[i]])) +
+    theme_bw()
+}
+```
+
+
+Now, we can print out all of our plots.
+
+
+```{r}
+myplots
+```
+
+
+### The {tidyverse} version is a bit trickier
+
+You could also do this in `{tidyverse}`, but it gets a bit finicky. One iteration is fine.
+
+
+```{r}
+dat2a %>%
+  group_by(V1) %>%
+  summarise(freq = n()) %>%
+  na.omit() %>%
+  mutate(pct = freq / sum((freq))) %>%
+  ggplot() +
+  aes(x = V1, y = pct) +
+  geom_bar(stat = "identity")
+```
+
+
+However, looping it creates a weird result.
+
+
+```{r}
+myfreqstidy <- NULL
+for(i in 1:ncol(dat2a)) {
+  myfreqstidy[[i]] <- dat2a %>%
+  group_by(dat2a[[i]]) %>%
+  summarise(freq = n()) %>%
+  na.omit() %>%
+  mutate(pct = freq / sum((freq)))
+}
+myfreqstidy[[1]]
+myfreqstidy[[2]]
+```
+
+Note that the frequencies and percentages are correct, but the variable names are messed up (they're all "dat2a[[i]]"). This is because programming works a bit differently in the `{tidyverse}`. We have to do things like *non-standard evaluation* and *quasi-quotation*.
+
+This means we need to refer to variables a bit differently. Numerical indexing in `{tidyverse}` programming doesn't work like it does in `{base}` `R`. Instead, we need to get the names from another object, but to tell the loop to treat that other object as "just a name" instead of an object. In this case, we'll get the names from the column names of our data frame (i.e. `colnames(dat2a)`) and we'll tell the loop to treat those names as character strings instead of objects using the command `!!sym()`. 
+
+
+```{r}
+myfreqstidy <- NULL
+for(i in 1:ncol(dat2a)) {
+  myfreqstidy[[i]] <- dat2a %>%
+  group_by(!!sym(colnames(dat2a)[[i]])) %>%
+  summarise(freq = n()) %>%
+  na.omit() %>%
+  mutate(pct = freq / sum((freq)))
+}
+myfreqstidy[[1]]
+myfreqstidy[[2]]
+```
+
+
+Now, we can plot. Again, we need to use `!!sym()` to declare the names of the x-axis variable.
+
+```{r}
+myplotstidy <- NULL
+for(i in 1:length(myfreqstidy)) {
+  myplotstidy[[i]] <- ggplot(myfreqstidy[[i]]) +
+    aes(x = !!sym(colnames(dat2a)[[i]]), y = pct) +
+    geom_bar(stat = "identity") +
+    scale_y_continuous(limits = c(0,.3), labels = scales::percent) +
+    labs(title = paste("Frequency distribution of", colnames(dat2a)[[i]]),
+         caption = "Source: The Super Special Awesome Dataset",
+         y = "Percent responding",
+         x = paste(colnames(dat2a)[[i]])) +
+    theme_bw()
+}
+myplotstidy
+```
+
+
+## Loops using the `apply(){}` family
+
+
+Generally, loops can be re-written using one of the functions of the family `apply()`: `apply()`, `lapply()`, `sapply()`, `mapply()`, and `tapply()`. Where we might read a `for()` loop, as, *"for every element, [x], in input [input], do the following function {FUNCTION}"* we might read an `apply()` statement as *"apply over this input [input] the function below using the variable [x] {FUNCTION}"*.
+
+- `lapply()` is the one that most similar to `for()` because it take a list, vector, or data frame as input and returns a list as output. 
+- `sapply()` takes list, vector, or data frame as input and returns a vector or matrix. 
+- `apply()` takes a data frame or matrix as input (either rows, columns or both) and returns a list, vector, or array. 
+- `mapply()` is like `lapply()` but with multiple inputs. 
+- `tapply()` is similar to `apply()`, but breaks up a dataframe into groups before applying the function.
+
+(Note: If the above sounds confusing, it is. That's why the `{tidyverse}` equivalents of the `map()` family were written in a way that makes the syntax conventions consistent.)
+
+The advantage of using `apply()` is that you don't need to create an empty object first, and they are often faster than the equivalent loops. The reason I started with `for()` loops is that `lapply()` requires knowledge of functions, which I decided to cover after loops.
+
+But, as a quick illustration, here's how you would rewrite our loop that creates the object "myfreqs" as an `lapply()`.
+
+The original `for()` loop:
+
+
+```
+myfreqs <- NULL
+for(i in 1:ncol(dat2a)) {
+  myfreqs[[i]] <- table(dat2a[[i]]) %>% prop.table() %>% as.data.frame()
+}
+myfreqs
+```
+
+
+The `lapply()` version:
+
+
+```{r}
+myfreqsl <- lapply(1:ncol(dat2a), function(i) {
+  table(dat2a[[i]]) %>% prop.table() %>% as.data.frame()
+})
+myfreqsl[[1]]
+myfreqsl[[9]]
+```
+
+Recall the results from the original loop:
+
+```{r}
+myfreqs[[1]]
+myfreqs[[9]]
+```
+
+As you can see, it's not that difficult.
+
+If you want some practice, you can re-write all of the `for()` loops above using `lapply()`. Create new objects so you can check your work against the original.
+
+There is a variant of `apply()` called `sapply()` (where "s" stands for "simplified"). Instead of a list, it returns a vector or a data frame and is probably what I would use in this case because I can actually accomplish several things at the same time to get a data frame that is just the univariate percentages of each variable.
+
+
+```{r}
+myfreqss <- sapply(1:ncol(dat2a), function(i) {
+  table(dat2a[[i]]) %>% prop.table() 
+})
+myfreqss
+```
+
+Here is the above in `apply()`...
+
+```{r}
+myfreqsa <- apply(dat2a, 2, function(i) {
+  table(i)  %>% prop.table() 
+})
+myfreqsa
+```
+
+Note the above looks weird, but it does produce the same results--it's just that the function turned our factor levels into strings, which is why they are out of order.
+
+There isn't enough time to go over all of the different possibilities, but you too can *RTFM* and profit. 
+
+Where most people start is by writing loops because it has the most intuitive syntax.. 
+
+
+--------------------------------------------------------------------------------
+
+
+# Functions
+
+
+Functions allow us to make a general version of a command and then use it in many different circumstances.
+
+Functions are objects that get loaded into the general environment. So, if my make a function that you use often, you can put all of your custom functions in an `R` script that you can source at the beginning of a new `R` session (i.e. `source("myfunctions.R")` in the same way you would load a package. (This is often how new packages start out.)
+
+
+## A basic recode function
+
+
+One task we often have to pre-process Likert variables. 
+
+Remember the one we used in the loop?
+
+```
+dat$x1[dat$x1==1] <- "Strongly disagree"
+dat$x1[dat$x1==2] <- "Somewhat disagree"
+dat$x1[dat$x1==3] <- "Neutral"
+dat$x1[dat$x1==4] <- "Somewhat agree"
+dat$x1[dat$x1==5] <- "Strongly agree"
+dat$x1[dat$x1==6] <- NA
+dat$x1 <- factor(dat$x1, levels = c("Strongly disagree",
+                                    "Somewhat disagree",
+                                    "Neutral",
+                                    "Somewhat agree",
+                                    "Strongly agree"))
+```
+
+We could create a generic function that does the same thing generally.
+
+To create a function, we start with our command and then convert all of the references to specific objects to references to general variables. For the above, would could replace every instance of "dat$x1" with "x". Then, we can assign it to a new object called "makeLikert", which then becomes our new function.
+
+```{r}
+makeLikert <- function(x, ...) {
+  x[x==1] <- "Strongly disagree"
+  x[x==2] <- "Somewhat disagree"
+  x[x==3] <- "Neutral"
+  x[x==4] <- "Somewhat agree"
+  x[x==5] <- "Strongly agree"
+  x[x==6] <- NA
+  x <- factor(x, levels = c("Strongly disagree",
+                            "Somewhat disagree",
+                            "Neutral",
+                            "Somewhat agree",
+                            "Strongly agree"))
+  return(x)
+}
+```
+
+
+Let's test the function.
+
+
+```{r}
+test <- makeLikert(dat2$V1) 
+table(test)
+```
+
+
+Comparing against a simple table command...
+
+
+```{r}
+table(dat2$V1)
+```
+
+
+And then comparing against the result of our first `for()` loop...
+
+
+```{r}
+table(dat2a$V1)
+```
+
+
+By assigning the output of the function to new object, we can use it to create new variables.
+
+
+```{r}
+dat3 <- data.frame(matrix(nrow = 500, ncol=0))
+dat3$V1 <- makeLikert(dat2$V1)
+dat3$V2 <- makeLikert(dat2$V2)
+dat3$V3 <- makeLikert(dat2$V3)
+dat3$V4 <- makeLikert(dat2$V4)
+dat3$V5 <- makeLikert(dat2$V5)
+dat3$V6 <- makeLikert(dat2$V6)
+dat3$V7 <- makeLikert(dat2$V7)
+dat3$V8 <- makeLikert(dat2$V8)
+dat3$V9 <- makeLikert(dat2$V9)
+```
+
+
+## Looping a function
+
+
+At this point, you might be thinking, why don't we just create the function first and then loop it? Well, yes, we can do that.
+
+Recall, our original `for()` loop that manually wrote out the recode steps looks like this:
+
+
+```
+dat2a <- dat2
+for(i in 1:ncol(dat2a)) {
+  dat2a[[i]][dat2a[[i]]==1] <- "Strongly disagree"
+  dat2a[[i]][dat2a[[i]]==2] <- "Somewhat disagree"
+  dat2a[[i]][dat2a[[i]]==3] <- "Neutral"
+  dat2a[[i]][dat2a[[i]]==4] <- "Somewhat agree"
+  dat2a[[i]][dat2a[[i]]==5] <- "Strongly agree"
+  dat2a[[i]][dat2a[[i]]==6] <- NA
+  dat2a[[i]] <- factor(dat2a[[i]], levels = c("Strongly disagree",
+                                              "Somewhat disagree",
+                                              "Neutral",
+                                              "Somewhat agree",
+                                              "Strongly agree"))
+}
+```
+
+When a function works on specific objects like a vector or a column of a data frame, it's usually better to loop it using `sapply`, which iterates over columns of a data frame and returns a data frame (as opposed to a list in the way that `for()` and `lapply()` do).
+
+```{r}
+thisiscool <- sapply(1:ncol(dat2), function(i) {
+  makeLikert(dat2[[i]]) 
+})
+thisiscool <- as.data.frame(thisiscool)
+```
+
+
+
+## More complex functions (a `{tidyverse}` example)
+
+
+One task we often have to do but is surprisingly annoying in `R` is calculating and graphing crosstabs. This is even more annoying with survey design data (though I'm working on a solution to that in my non-existant spare time).
+
+Let's add a qualitative variable to our data frame of fake data.
+
+```{r}
+dat3$cats <- round(runif(500, min = 1, max = 3))
+dat3$cats[dat3$cats==1] <- "Low"
+dat3$cats[dat3$cats==2] <- "Med"
+dat3$cats[dat3$cats==3] <- "High"
+dat3$cats <- factor(dat3$cats, levels = c("Low", "Med", "High"))
+table(dat3$cats)
+```
+
+We can calculate a crosstab in `{base}`. (Note: use `margin = 2` to get column percentages)
+
+```{r}
+table(dat3$V1, dat3$cats)
+table(dat3$V1, dat3$cats) %>% prop.table(margin = 2)
+```
+
+Using `{tidyverse}` is a bit more involved. 
+
+```{r}
+dat3 %>%
+  dplyr::group_by(cats, V1) %>%
+  dplyr::summarise(n = n()) %>%
+  dplyr::filter(!is.na(V1)) %>%
+  dplyr::mutate(pct =  round(n/sum(n), 4)) %>%
+  dplyr::select(-n) %>%
+  tidyr::pivot_wider(names_from = cats, values_from = pct)
+```
+
+
+The above is useful to look at, but not that useful in terms of plotting. For plotting, we want it in long format. 
+
+```{r}
+dat3 %>%
+  dplyr::group_by(cats, V1) %>%
+  dplyr::summarise(n = n()) %>%
+  dplyr::filter(!is.na(V1)) %>%
+  dplyr::mutate(pct =  round(n/sum(n), 4)) 
+```
+
+```{r}
+dat3 %>%
+  dplyr::group_by(cats, V1) %>%
+  dplyr::summarise(n = n()) %>%
+  dplyr::filter(!is.na(V1)) %>%
+  dplyr::mutate(pct =  round(n/sum(n), 4)) %>%
+  ggplot() +
+  aes(x = cats, y = pct, fill = V1) +
+  geom_bar(stat = "identity") +
+  scale_fill_brewer(palette = "Set2")
+```
+
+
+To facilitate making lots of crosstab graphs, we can create a function to generalize the above.
+
+```{r}
+ggplotXTab <- function(dat, varname) {
+  dat3 %>%==
+  dplyr::group_by(cats, V1) %>%
+  dplyr::summarise(n = n()) %>%
+  dplyr::filter(!is.na(V1)) %>%
+  dplyr::mutate(pct =  round(n/sum(n), 4)) %>%
+  ggplot() +
+  aes(x = cats, y = pct, fill = V1) +
+  geom_bar(stat = "identity") +
+  scale_fill_brewer(palette = "Set2")
+}
+ggplotXTab(dat3, "V1")
+```
+
+# Other applications
+
+Another good place to use loops is running multiple models.
+
+Here, you make a list with the formulas for models you're running and then loop/apply a function over all models.
+
+For example, maybe we want to model the correlates of party evaluations for the three major parties. 
+
+We could do this:
+
+```{r}
+load("ces.Rda")
+mod_lib <- lm(feel_lib ~ gender + agegrp + region + educ, data = ces)
+mod_cpc <- lm(feel_cpc ~ gender + agegrp + region + educ, data = ces)
+mod_ndp <- lm(feel_ndp ~ gender + agegrp + region + educ, data = ces)
+library(stargazer)
+stargazer(mod_lib, mod_cpc, mod_ndp, 
+          no.space = TRUE,
+          type = "text")
+```
+
+However, we rarely just run one model or even one set of models. By creating a list of formulas, we can easily change any/all forumlas in one place and then re-run all of our models quickly.
+
+We could create a list of formulas and the apply that to the `lm()` command.
+
+
+```{r}
+mydvs <- c("feel_lib", "feel_cpc", "feel_ndp")
+myforms <- c("feel_lib ~ gender + agegrp + region + educ",
+             "feel_cpc ~ gender + agegrp + region + educ",
+             "feel_ndp ~ gender + agegrp + region + educ")
+mymodels <- lapply(1:length(myforms), function(i) {
+  lm(formula = myforms[[i]], data = ces)
+})
+stargazer(mymodels,
+          no.space = TRUE,
+          type = "text")
+```
+
+
+
+
+
+
+
+

@@ -1,0 +1,488 @@
+---
+title: "Part 2: Starting to Work in R"
+subtitle: ""
+author: "Katie McCoy and Noah Vanderhoeven"
+institute: "University of Western Ontario"
+date: "GAPS R Workshop"
+output:
+ xaringan::moon_reader:
+    css: xaringan-themer.css
+    lib_dir: libs
+    nature:
+      highlightStyle: github
+      highlightLines: true
+      countIncrementalSlides: false
+      slideNumberFormat: "Slide %current% of %total%"
+---
+
+``` {r setup, include=FALSE}
+library(xaringan)
+options(htmltools.dir.version = FALSE, htmltools.preserve.raw = FALSE)
+library(xaringanthemer)
+style_mono_accent(
+  base_color = "#4F2683",
+  header_font_google = google_font("Josefin Sans"),
+  text_font_google = google_font("Times new roman", "300", "300i"),
+  code_font_google = google_font("Fira mono")
+)
+```
+
+## Introduction
+####The goals for this session are for participants to be able to...
+- ####Develop an understanding of how to explore and describe a dataset.
+
+- ####Be able to understand the mathematical and logical language of R and make use of these operators in R Studio.
+
+- ####Develop an understanding of tidy data practices that will allow them to manage data and prepare their dataset for future work.  
+
+---
+
+## Loading our packages  
+- It seems to be best practice to load your packages at the start of your script, to help keep your script organized. 
+
+- Sometimes you will find that you need a package later on  and you did not load it when you first started your script. Not a problem! You can load a package at any point. 
+
+- Once we have installed a package, it will be loaded under the packages window forever (or until we uninstall it or something else major 
+happens to our RStudio). 
+
+- You will notice that we have included the `install.packages()` specifying "rio" but with a hashtag in front of it. This "comments out" the code. 
+
+- In other words, this is a way to write code that won't run when we execute our code.  It is also a way to comment on our code - which is an important step for writing good code.
+
+```{r}
+# install.packages("rio")
+library(rio)
+# We LOAD the rio() package which we use to import our data into R
+```
+
+---
+
+## Setting our working directory 
+
+- Your working directory is what R can access (e.g. what datasets it can load for you to work on). It follows the path of folders your computer stores things in.
+
+- If you load a script with R studio closed beforehand your working directory will be the same as the file path where you retrieved the script from.
+
+- If you want set a different working directory, to access other files without having to shut down R studio and lose all of your saved objects in your global environment, there are multiple ways to set our working directory. 
+
+- The point and click method involves clicking "Session" in the toolbar at the top of your screen and then clicking "Set working directory" and there are multiple options in that menu for setting it. Eg. set it "to source file location" meaning to the same location where this R Script is saved. "Choose Directory..." where you can navigate to this folder (similar to when you do "Save As" in Word etc.)
+---
+class: middle
+- Or you can also use the functions in the code chunk below
+```{r results='hide'}
+rm(list = ls()) # removes everything from memory 
+
+getwd() # will return your current working directory
+
+setwd("C:/Users/noahv/OneDrive - The University of Western Ontario/Documents/PBRG and Workshops/R Workshops")
+# will set you working directory to be 
+# whatever you tell it to within the quotation marks
+```
+---
+class: middle
+#### Please take a moment to run `getwd()` in your script to check that everything is in order. 
+
+- You want to make sure the R script you are working in and the sample dataset we have shared with you are stored in the same place. If they are not you won't be able to load the data and work with it. If you need to change your working directory try one of the methods below.
+
+- The point and click method involves clicking "Session" in the toolbar at the top of your screen and then clicking "Set working directory" and there are multiple options in that menu for setting it. Eg. set it "to source file location" meaning to the same location where this R Script is saved. "Choose Directory..." where you can navigate to this folder (similar to when you do "Save As" in Word etc.)
+
+```{r results='hide'}
+rm(list = ls()) # removes everything from memory 
+
+getwd() # will return your current working directory
+
+setwd("C:/Users/noahv/OneDrive - The University of Western Ontario/Documents/PBRG and Workshops/R Workshops")
+# will set you working directory to be 
+#  whatever you tell it to within the quotation marks
+```
+
+- Do not be hesitant to ask for assistance if something is amiss!
+
+---
+
+## Loading our data 
+- We will now use the `import()` function from the **rio** package or `read.csv()` from base R package **utils** to import our data. This is the same data that we used earlier. 
+```{r}
+ces <- import(file = "ces_for_intro_to_r.csv")
+# or
+ces <- read.csv(file = "ces_for_intro_to_r.csv")
+```
+
+- Either way we load the data, if we don't "assign" (using the assign arrow <- ) what we are doing to a name (object),
+R will not "store" or "save" our data for use. You should see "ces" listed under your global environment in the top right corner of your screen.
+
+---
+class: middle
+```{r}
+# Remember that we can use the `View()` function to look at 
+# our data. Here I have # out the function so that it doesn't 
+# run. If you want it to run, remove the # in front of View
+
+
+#View(ces)
+```
+
+---
+
+### Starting to explore and describe our data
+
+#### `dim()` function for matrices and dataframes 
+
+We can use `dim()` to check the dimensions of a dataframe or matrix. 
+
+```{r}
+dim(ces)
+
+# The dimensions of this dataframe are: 
+# (remember, always rows x columns)
+# 749 rows (observations) and 13 columns (variables).
+```
+---
+class: middle
+####`length()` function for vectors and the $, the selection operator
+
+- Here we would like to learn about the length of the dob variable. 
+
+- We can select the dob variable using the $ operator. 
+
+- This is a common task: selecting a particular variable from a dataframe or matrix using the $ operator. 
+```{r}
+length(ces$dob)
+```
+---
+
+### Types of variables
+
+- There are four main types of variables you will deal with in R (we will talk about the fourth when we talk about logical/boolean values).
+  - First is a numeric variable which deals with all real numbers (both those with and without decimals).
+  
+  - Second, there are integers. Integers are real numbers that do not have decimal points. The suffix L is used to specify integer data. 
+  
+  - Character values are used to represent character or string values. Characters are generally considered single letters whereas a string is a set of letters. 
+<br>
+
+####What type of variable would you say the date of birth, dob, variable is? 
+
+---
+
+#### `class()` function 
+- We can use the `class()` function to check class of objects in our global environment. This function, and many of the other functions we will talk about in this part of the workshop, are included in base R meaning we don't need to install a package in order to use these functions. 
+  - (Eg. the basic "Calculator" app on your phone allows you to add/subtract/multiply and perform other "functions"). 
+
+```{r}
+class(ces)
+class(ces$dob)
+class(ces$educ)
+```
+
+---
+
+#### `head()` function
+
+We can use the `head()` function to look at the first 6 rows of the ces dataset, or the first 6 values of the DOB variable. 
+```{r}
+head(ces)
+
+head(ces$dob)
+```
+
+---
+class: middle
+####`unique()` function 
+
+The unique function allows us to look at the unique values in a variable. 
+```{r}
+unique(ces$dob)
+```
+---
+## Using Indexing to select 
+Now, let's try selecting a specific variable from our dataframe so that we can look at it. 
+```{r, results='hide'}
+# selecting the 5th variable from our dataset, education level 
+ces[5]
+ces[[5]]
+```
+
+```{r echo=FALSE}
+head(ces$educ)
+```
+---
+
+class: middle
+
+- Since the ces object is a multi-dimensional object (dataframe with rows x columns), we can index (select) rows by columns to pull out a specific cell from our dataframe. 
+```{r}
+# for example, we will select the 5th value in the second column
+ces[5,2] 
+```
+
+- We could also look at this person's gender.
+```{r}
+# Remember we are looking at the 5th observation. 
+# So let's select the 5th observation in the third column. 
+ces[5,3]
+```
+
+---
+
+## Logical or boolean values 
+- Boolean values in R tell us whether a given expression is TRUE or FALSE. 
+
+- Here we are asking if there are any NAs and what this returns is a boolean value for each obs. 
+
+- FALSE meaning the value does not equal NA and TRUE if the value equals NA.
+
+```{r results='hide'}
+is.na(ces$gender) 
+```
+- I wrapped this in head() to see only the first five NA obs.
+```{r}
+head(is.na(ces$gender))
+```
+
+---
+## Starting to work with our data 
+
+#### The `factor()` function 
+
+- When we have categorical variables, we store them as a variable class called 'factor' in R. 
+
+- A factor cannot have decimal points. It can be either a character (string, think letters)
+or integer (numeric, as long as there are no decimal points). 
+
+- What differentiates a factor from an integer variable, for instance, is that a factor has "levels" or order. 
+
+- We don't know the distance between these levels, however. Whereas the numbers 1 and 2 have a quantifiable difference between them (1 point), a factor does not (eg. male, female). 
+
+- We COULD store the factor as numbers. Eg. we could code male as 1 and  female as 2, but that does not mean that there is 1 point difference between them, we are simply using the numbers to store the categories. 
+
+---
+class: middle
+By wrapping ces$gender in the `factor()` function, we are asking R to store the gender
+variable from the ces dataframe as a factor. 
+We can see there are two unique categories or "levels" (male and female). 
+
+```{r, results="hide"}
+factor(ces$gender) 
+```
+We could also wrap this in head() to see only the first 5 obs and the levels of the factor.
+```{r}
+head(factor(ces$gender)) 
+
+head(factor(ces$vote))
+```
+
+---
+
+## Assignment operator <- 
+
+(Alt + - on Windows, Option + - for Mac)
+
+We can use the assignment operator to assign values to an object. 
+First, let's start by assigning some numbers to an object. 
+```{r}
+one <- 1 
+# we assigned the number 1 to an object called "one". 
+# Look in your global environment to see it saved. 
+
+numbers <- c(1,2,3,4,5) # here we create a vector of numbers 1-5.
+
+numbers <- c(1:5) 
+# we could do the same thing above using a simpler method 
+# where the colon tells R "through", in this case, 1 through 5.
+```
+---
+## Assignment operator <-
+
+We can also use the assignment operator to assign a variable from a df (a vector) to a new object name. 
+```{r}
+party <- factor(ces$vote)
+#Let's check the class...it is a factor as we expected! 
+class(party) 
+```
+
+---
+
+## Arithmetic operators 
+```{r}
+min(ces$feel_trudeau)
+max(ces$feel_trudeau)
+
+median(ces$feel_trudeau) # middle value 
+mean(ces$feel_trudeau)
+
+# another way to calculate the mean 
+sum(ces$feel_trudeau)/nrow(ces) 
+```
+
+---
+## Arithmetic operators
+```{r}
+3+2 #addition
+3*2 # multiplication
+3/2 # division 
+(10+10)*2 # addition and multiplication
+```
+
+---
+class: inverse, middle
+## Summary: Arithmetic operators 
+* ###Addition +
+* ###Subtraction +
+* ###Multiplication *
+* ###Division /
+* ###Exponent ^
+
+
+---
+
+## Relational operators 
+```{r}
+class(ces$leftright)
+obs_two <- ces[2,10] 
+# use the assign operator to save this single cell value as a new object. 
+
+obs_three <- ces[3,10]
+
+obs_two > obs_three 
+# returns a boolean (true/false) 
+# telling us whether observation 2 is greater than observation 3
+# on specifically the age variable (dob). 
+
+obs_five <- ces[5,15]
+obs_five >= obs_three # greater than or equal to? 
+```
+
+---
+class: inverse, middle
+## Summary: Relational operators 
+
+* ###Less than <
+* ###Greater than >
+* ###Less than or equal to <= 
+* ###Greater than or equal to >=
+* ###Equal to ==
+* ###Not equal to !=
+
+---
+
+## Missingness 
+
+```{r}
+ces$gendre 
+# here it returns NULL because this doesnt exist. 
+# We've misspelled gender and so nothing returns. 
+```
+
+```{r}
+ces[750,2]# NA = Not available 
+```
+
+```{r}
+0/0 
+# zero divided by zero: not a number/ impossible value 
+```
+
+---
+class: inverse, left, middle
+## Summary: Types of missingness 
+
+
+* ###NA    Not available
+* ###NULL   None
+* ###NaN    Not a number/impossible value.
+
+---
+## A brief introduction to the tidyverse
+
+* ####Filter
+* ####Arrange
+* ####Select
+
+
+```{r results='hide'}
+# install.packages("tidyverse")
+library(tidyverse)
+```
+- The tidyverse contains a family of packages (ggplot2, dplyr, etc) that you may not need for methods 1 but are quite common in many peoples' workflow.
+
+- All of the tidyverse functions make use of the pipe operator, %>% which carries over what comes before it to what comes after it. Here that will be a dataset to a tidyverse function, but they can also be stacked on each other. (Keyboard shortcuts: for Windows is Ctrl + Shift + M, for Mac: Cmd + Shift + M)
+
+---
+
+## Filter
+
+- Filter includes all rows that fit into the rule applied to a specific column or columns.  
+```{r}
+ces1 <- ces %>%
+  filter(leftright > 5)
+summary(ces1$leftright)
+# Checking the number of rows or columns in the data versus the filtered data, filtering will usually reduce the number of rows 
+nrow(ces) - nrow(ces1)
+```
+---
+
+## Binding
+* We can also bind dataframes by columns if the rows are alike using `cbind()` or by the rows using `rbind()` if the columns are matching perfectly.
+```{r}
+ces2 <- ces %>%
+  filter(leftright <= 5)
+# binding the two filtered dataframes by row
+ces3 <- rbind(ces1, ces2)
+# Checking the number of rows or columns in the original data versus the merged filtered dataframes  
+nrow(ces) - nrow(ces3)
+```
+* We will see an example of using `cbind()` when we discuss `select()`
+---
+
+## Arrange
+
+- By default, arrange will sort the vector on ascending order.
+```{r}
+ces1 <- ces1 %>%
+arrange(leftright)
+head(ces1$leftright)
+```
+- Descending order
+```{r}
+ces1 <- ces1 %>%
+  arrange(desc(leftright))
+head(ces1$leftright)
+```
+---
+
+## Select
+
+- Using `select()`, you will reduce your original number of columns into a shorter total by picking out certain variables.
+```{r}
+ces4 <- ces %>%
+  dplyr::select(gender, dob, province, leftright)
+ncol(ces) - ncol(ces2)
+```
+- We can use `cbind()` to add a variable from our original dataset to this more selective dataset.
+```{r}
+# selecting the vote variable from our original dataset
+ces5 <- ces %>% 
+  dplyr::select(vote)
+# using cbind to add this variable to our more selective dataset
+ces6 <- cbind(ces4, ces5)
+ncol(ces6) - ncol(ces4)
+```
+
+---
+## Tidy data practices
+
+- Ignoring the commands, the tidyverse comes down to the concept of Tidy Data.
+
+- The goal is your data are arranged so each row contains an observation, and each column contains a variable about that observation. 
+```{r}
+head(ces6)
+```
+
+- Data organized this way are considered to be wide data, which is useful because the pivot_() family of functions can be used to transform the data from long to wide data and vice versa. This will be quite useful as you add more skills to your R toolkit and learn to make graphs and perform statistical analysis. 
+
+---
+class: inverse, center, middle
+## Thank you for listening!
+
+## Questions or comments?
